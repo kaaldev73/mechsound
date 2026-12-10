@@ -62,6 +62,22 @@ def _lock():
     return f
 
 
+MEDIA_KEYS = ("KEY_VOLUMEUP", "KEY_VOLUMEDOWN", "KEY_MUTE", "KEY_BRIGHTNESSUP", "KEY_BRIGHTNESSDOWN",
+              "KEY_PLAYPAUSE", "KEY_MICMUTE", "KEY_KBDILLUMUP", "KEY_KBDILLUMDOWN")
+
+
+def classify_caps(caps, ecodes):
+    """'keyboard', 'mouse' or None for a device's EV_KEY capability list."""
+    if ecodes.KEY_A in caps and ecodes.KEY_SPACE in caps:
+        return "keyboard"
+    if ecodes.BTN_LEFT in caps:
+        return "mouse"
+    # Fn-row / media keys often arrive on a separate "Consumer Control" or hotkey device.
+    if any(getattr(ecodes, k, None) in caps for k in MEDIA_KEYS):
+        return "keyboard"
+    return None
+
+
 def service_active():
     f = _lock()
     if f is None:
@@ -98,21 +114,18 @@ def run_daemon(die_with_parent=False):
     for name in dir(ecodes):
         if name.startswith("KEY_"):
             code = getattr(ecodes, name)
-            kn = key_name(name)
-            if kn and isinstance(code, int):
-                code_name.setdefault(code, kn)
+            if code == 0 or not isinstance(code, int):  # KEY_RESERVED
+                continue
+            # Unmapped keys (volume, brightness...) keep their evdev name; Pack.slice
+            # then borrows a stable stand-in sound for them.
+            code_name.setdefault(code, key_name(name) or name[4:].title())
     for name, kn in MOUSE_NAMES.items():
         code_name[getattr(ecodes, name)] = kn
 
     engine = core.Engine()
 
     def classify(dev):
-        caps = dev.capabilities().get(ecodes.EV_KEY, [])
-        if ecodes.KEY_A in caps and ecodes.KEY_SPACE in caps:
-            return "keyboard"
-        if ecodes.BTN_LEFT in caps:
-            return "mouse"
-        return None
+        return classify_caps(dev.capabilities().get(ecodes.EV_KEY, []), ecodes)
 
     sel = selectors.DefaultSelector()
     open_paths = {}
@@ -138,9 +151,16 @@ def run_daemon(die_with_parent=False):
             else:
                 dev.close()
 
+    recent = {}
+
     def handle(kind, ev):
         if ev.type != ecodes.EV_KEY or ev.value == 2:  # ignore auto-repeat
             return
+        # The same hotkey can be reported by several devices (WMI, HID, keyboard): play it once.
+        now = time.monotonic()
+        if now - recent.get((ev.code, ev.value), 0.0) < 0.02:
+            return
+        recent[(ev.code, ev.value)] = now
         name = code_name.get(ev.code)
         if kind == "mouse" and not (name or "").startswith("Mouse"):
             return
