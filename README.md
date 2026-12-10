@@ -1,7 +1,7 @@
 # mechsound
 
 Mechanical keyboard **and mouse click** sounds, as an [Omarchy](https://omarchy.org/) shell plugin.
-Reads [Mechvibes](https://mechvibes.com/)-format soundpacks. A Windows version (tray app) is in progress
+Reads [Mechvibes](https://mechvibes.com/)-format soundpacks and ships Mechvibes' own sounds (see [Credits](#credits)). A Windows version (tray app) is in progress
 and has not been tested on Windows yet.
 
 The plugin has two parts:
@@ -18,6 +18,18 @@ sudo usermod -aG input $USER        # once; then log out and back in
 omarchy plugin add https://github.com/kaaldev73/mechsound.git --enable
 ```
 
+### Dependencies
+
+| What | Why |
+|---|---|
+| `python-evdev` | read key and mouse button events from `/dev/input` |
+| `python-numpy`, `python-soundfile` | decode and mix the soundpack audio |
+| `python-sounddevice` (needs PortAudio) | play audio through PipeWire/PulseAudio/ALSA |
+| membership of the `input` group | permission to read `/dev/input` (key presses only trigger a sound; nothing is stored or sent anywhere) |
+
+Nothing is installed or changed for you: the plugin installer only clones files. The plugin only writes its
+own settings file, `~/.config/mechsound/config.json`.
+
 If something is missing the service shows a notification saying what to run.
 The plugin is a plain git checkout in `~/.config/omarchy/plugins/`, so `omarchy plugin update` upgrades it.
 
@@ -31,6 +43,13 @@ To add more, put Mechvibes-format packs in
 `~/.local/share/mechsound/soundpacks/{keyboard,mouse}/<pack>/` (a `config.json` plus one audio file).
 Also searched: `~/.local/share/mechvibes/soundpacks` and `/usr/share/mechvibes/soundpacks`.
 Only single-file packs (`definition_method: "single"`) work.
+
+## Remove
+
+```bash
+omarchy plugin remove io.github.kaaldev73.mechsound
+rm -rf ~/.config/mechsound ~/.local/share/mechsound   # optional: settings and any extra packs you added
+```
 
 ## Command line
 
@@ -53,6 +72,11 @@ Settings live in `~/.config/mechsound/config.json`; the daemon applies changes i
 - No sound: `python3 .../bin/mechsound status` should say `running: True`. If not, run
   `python3 .../bin/mechsound daemon` in a terminal to see the error.
 - Daemon exit code 3 means missing Python packages, 4 means no access to `/dev/input`.
+
+## Credits
+
+Keyboard sounds from Mechvibes (https://mechvibes.com), by Hai Nguyen, CC BY 4.0. mechsound reads the
+Mechvibes soundpack format and is not affiliated with Mechvibes. Full credits in [CREDITS.md](CREDITS.md).
 
 ## License
 
