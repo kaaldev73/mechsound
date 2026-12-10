@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 __doc__ += "\n\n`mechsound daemon` listens for key and mouse events and plays slices of a Mechvibes-format\nsoundpack. Every other subcommand just edits config.json, which the daemon watches."
@@ -50,7 +51,14 @@ def save_config(cfg):
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     tmp = CONFIG.with_suffix(".tmp")
     tmp.write_text(json.dumps(cfg, indent=2) + "\n")
-    tmp.replace(CONFIG)  # atomic, so the daemon never reads a half-written file
+    for attempt in range(5):
+        try:
+            tmp.replace(CONFIG)  # atomic, so the daemon never reads a half-written file
+            return
+        except PermissionError:  # Windows: the daemon may have the file open for a moment
+            if attempt == 4:
+                raise
+            time.sleep(0.05)
 
 
 def list_packs(kind):

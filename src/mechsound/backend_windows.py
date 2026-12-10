@@ -1,20 +1,17 @@
 """Windows backend: pynput global hooks plus a pystray tray icon, all in one process.
 
 A real Windows Service runs in session 0 and can neither see your keystrokes nor reach your
-speakers, so "background service" here means a hidden per-user app started at logon by Task Scheduler.
+speakers, so "background service" here means a hidden per-user app (tray icon only) that is started at
+logon through the per-user Run registry key, which needs no administrator rights.
 """
 import ctypes
-import os
 import subprocess
 import sys
-import tempfile
 import threading
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 from . import core
 
-TASK_NAME = "mechsound"
 MUTEX_NAME = "Local\\mechsound"
 
 # Windows virtual-key code -> Mechvibes (web KeyboardEvent.code style) name.
@@ -84,51 +81,43 @@ def service_active():
     return False
 
 
-# ---------------------------------------------------------------- autostart (Task Scheduler)
+# ---------------------------------------------------------------- autostart (HKCU Run key)
+
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_VALUE = "mechsound"
+
 
 def _daemon_command():
+    """Command line that starts the tray app without a console window."""
     exe = Path(sys.executable)
     if getattr(sys, "frozen", False):
         windowless = exe.with_name("mechsoundw.exe")
-        return str(windowless if windowless.exists() else exe), "daemon"
+        return [str(windowless if windowless.exists() else exe), "daemon"]
     pythonw = exe.with_name("pythonw.exe")
-    return str(pythonw if pythonw.exists() else exe), "-m mechsound daemon"
-
-
-def _task_xml(command, arguments):
-    user = escape(os.environ.get("USERDOMAIN", "") + "\\" + os.environ.get("USERNAME", ""))
-    return f"""<?xml version="1.0" encoding="UTF-16"?>
-<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{user}</UserId></LogonTrigger></Triggers>
-  <Principals><Principal id="Author"><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
-  <Settings>
-    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
-    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-    <RestartOnFailure><Interval>PT1M</Interval><Count>3</Count></RestartOnFailure>
-    <Enabled>true</Enabled>
-  </Settings>
-  <Actions Context="Author"><Exec><Command>{escape(command)}</Command><Arguments>{escape(arguments)}</Arguments></Exec></Actions>
-</Task>
-"""
+    return [str(pythonw if pythonw.exists() else exe), "-m", "mechsound", "daemon"]
 
 
 def install_service():
-    command, arguments = _daemon_command()
-    with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-16") as f:
-        f.write(_task_xml(command, arguments))
-    try:
-        subprocess.run(["schtasks", "/Create", "/TN", TASK_NAME, "/XML", f.name, "/F"], check=True)
-    finally:
-        os.unlink(f.name)
-    subprocess.run(["schtasks", "/Run", "/TN", TASK_NAME])
-    print(f"mechsound will now start at every logon ({command} {arguments})")
+    """Start mechsound at every logon (per-user, no administrator rights needed) and start it now."""
+    import winreg
+    command = _daemon_command()
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+        winreg.SetValueEx(key, RUN_VALUE, 0, winreg.REG_SZ, subprocess.list2cmdline(command))
+    if not service_active():
+        flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        subprocess.Popen(command, creationflags=flags, close_fds=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print("mechsound will start at every logon:", subprocess.list2cmdline(command))
 
 
 def uninstall_service():
-    subprocess.run(["schtasks", "/End", "/TN", TASK_NAME], capture_output=True)
-    subprocess.run(["schtasks", "/Delete", "/TN", TASK_NAME, "/F"])
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.DeleteValue(key, RUN_VALUE)
+        print("mechsound will no longer start at logon (use the tray icon > Quit to stop it now)")
+    except FileNotFoundError:
+        print("mechsound was not set to start at logon")
 
 
 # ---------------------------------------------------------------- tray

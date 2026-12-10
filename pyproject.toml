@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mechsound"
+version = "0.2.0"
+description = "Mechanical keyboard and mouse click sounds (Omarchy plugin on Linux, tray app on Windows)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "sounddevice",
+    "soundfile",
+    "evdev; sys_platform == 'linux'",
+    "pynput; sys_platform == 'win32'",
+    "pystray; sys_platform == 'win32'",
+    "pillow; sys_platform == 'win32'",
+]
+
+[project.scripts]
+mechsound = "mechsound.core:main"
+
+[project.gui-scripts]
+mechsoundw = "mechsound.core:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
