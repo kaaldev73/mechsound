@@ -69,6 +69,12 @@ Settings live in `~/.config/mechsound/config.json`; the daemon applies changes i
 
 ## Troubleshooting
 
+- **Fn-row keys are silent (F1–F12):** on many laptop and wireless keyboards the F-row sends media functions
+  (volume, brightness...) by default, and some of those never reach Linux at all. Press **Fn+Esc** to toggle
+  Fn-lock so the row sends real F1–F12, which all have sounds. The Fn key by itself is handled inside the
+  keyboard and cannot be heard by any software.
+- `mechsound debug on` logs every key you press to `~/.local/share/mechsound/debug.log` for diagnosing missing
+  sounds. Turn it off with `mechsound debug off` and delete the file afterwards.
 - No sound: `python3 .../bin/mechsound status` should say `running: True`. If not, run
   `python3 .../bin/mechsound daemon` in a terminal to see the error.
 - Daemon exit code 3 means missing Python packages, 4 means no access to `/dev/input`.

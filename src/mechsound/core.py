@@ -273,7 +273,9 @@ def main(argv=None):
         cfg["enabled"] = a.cmd == "on"
     elif a.cmd == "debug":
         cfg["debug"] = a.state == "on"
-        print(f"debug log: {DATA_DIR / 'debug.log'}")
+        if cfg["debug"]:
+            print(f"WARNING: this records every key you press (including typed text) to {DATA_DIR / 'debug.log'}.\n"
+                  "Turn it off with `mechsound debug off` and delete that file when done.")
     elif a.cmd == "list":
         for name in packs_for(kind):
             print(("* " if name == cfg[kind + "_pack"] else "  ") + name)
