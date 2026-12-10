@@ -23,10 +23,14 @@ The plugin is a plain git checkout in `~/.config/omarchy/plugins/`, so `omarchy 
 
 ### Soundpacks
 
-No soundpacks are bundled. Put Mechvibes-format packs in
+15 packs (11 keyboard, 4 mouse; 18 MB) are bundled in `soundpacks/`. Keyboard sounds from
+[Mechvibes](https://mechvibes.com), by Hai Nguyen, licensed
+[CC BY 4.0](soundpacks/LICENSE). The code in this repo is MIT; the sounds keep their own licence.
+
+To add more, put Mechvibes-format packs in
 `~/.local/share/mechsound/soundpacks/{keyboard,mouse}/<pack>/` (a `config.json` plus one audio file).
-Also searched: `~/.local/share/mechvibes/soundpacks`, `/usr/share/mechvibes/soundpacks`, and a
-`soundpacks/` folder inside the plugin. Only single-file packs (`definition_method: "single"`) work.
+Also searched: `~/.local/share/mechvibes/soundpacks` and `/usr/share/mechvibes/soundpacks`.
+Only single-file packs (`definition_method: "single"`) work.
 
 ## Command line
 
@@ -52,4 +56,4 @@ Settings live in `~/.config/mechsound/config.json`; the daemon applies changes i
 
 ## License
 
-MIT
+Code: MIT. Bundled soundpacks: CC BY 4.0 (see `soundpacks/LICENSE`).
