@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.kaaldev73.mechsound",
+  "name": "Mechsound",
+  "version": "0.2.0",
+  "author": "kaaldev73",
+  "license": "MIT",
+  "description": "Mechanical keyboard and mouse click sounds. Runs a background daemon and adds a bar widget to toggle, change pack and set volume.",
+  "kinds": ["service", "bar-widget"],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Mechsound",
+    "description": "Mechanical keyboard and mouse click sounds",
+    "category": "Audio",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

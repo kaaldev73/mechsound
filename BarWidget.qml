@@ -5,12 +5,13 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "local.mechsound"
+  moduleName: "io.github.kaaldev73.mechsound"
 
   property bool enabled: true
   property bool running: false
   property string keyboardPack: ""
   property int volume: 0
+  readonly property string cli: Qt.resolvedUrl("bin/mechsound").toString().replace("file://", "")
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -21,13 +22,13 @@ BarWidget {
 
   // Run a mechsound subcommand, then re-read state so the icon updates at once.
   function mech(args) {
-    cmdProc.command = ["mechsound"].concat(args)
+    cmdProc.command = ["python3", root.cli].concat(args)
     cmdProc.running = true
   }
 
   Process {
     id: statusProc
-    command: ["mechsound", "status", "--json"]
+    command: ["python3", root.cli, "status", "--json"]
     stdout: StdioCollector {
       onStreamFinished: {
         try {
