@@ -1,8 +1,9 @@
 # mechsound
 
 Mechanical keyboard **and mouse click** sounds, as an [Omarchy](https://omarchy.org/) shell plugin.
-Reads [Mechvibes](https://mechvibes.com/)-format soundpacks and ships Mechvibes' own sounds (see [Credits](#credits)). A Windows version (tray app) is in progress
-and has not been tested on Windows yet.
+Reads [Mechvibes](https://mechvibes.com/)-format soundpacks and ships Mechvibes' own sounds (see [Credits](#credits)).
+Also available for Windows as a tray app (see [Windows](#windows)); that build is new and has not been run on a real
+Windows PC by the author yet.
 
 The plugin has two parts:
 - a **service** that keeps a small Python daemon running while the shell runs (it reads `/dev/input`
@@ -50,6 +51,33 @@ Only single-file packs (`definition_method: "single"`) work.
 omarchy plugin remove io.github.kaaldev73.mechsound
 rm -rf ~/.config/mechsound ~/.local/share/mechsound   # optional: settings and any extra packs you added
 ```
+
+## Windows
+
+A tray app instead of a bar widget: a keyboard icon near the clock. Left-click toggles; right-click opens a menu
+with keyboard pack, keyboard volume, mouse click sound, mouse volume and Quit.
+
+**Install from a release build** (unzip the folder somewhere permanent, e.g. `C:\Users\you\mechsound`):
+
+```bat
+mechsound.exe install-service     :: start at every logon (no administrator rights needed) and start it now
+mechsound.exe uninstall-service   :: stop starting at logon (use tray > Quit to stop the running app)
+```
+
+`mechsound.exe` is the console build for commands (`status`, `pack`, `volume`, `toggle`, ... same as Linux);
+`mechsoundw.exe` is the same program without a console window and is what runs in the background.
+Keep the `soundpacks` folder next to the executables, or put packs in `%LOCALAPPDATA%\mechsound\soundpacks`.
+Settings: `%APPDATA%\mechsound\config.json`. Log: `%LOCALAPPDATA%\mechsound\mechsound.log`.
+
+**Install from source** (Python 3.9+): `pip install .` then `mechsound install-service`.
+
+Notes:
+- It is a per-user background app, not a Windows Service: services run in an isolated session and cannot see your
+  keystrokes or play sound to your speakers.
+- Key presses are read with a global hook (pynput) only to trigger a sound; nothing is stored or sent anywhere.
+  Because unsigned programs that hook the keyboard can look like keyloggers, Windows SmartScreen or antivirus may
+  warn about the downloaded `.exe`; building it yourself from this source avoids that.
+- The Fn key and laptop media keys are handled by the keyboard/firmware on most PCs and cannot be heard.
 
 ## Command line
 
