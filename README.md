@@ -1,37 +1,54 @@
 # mechsound
 
-Mechanical keyboard **and mouse click** sounds for Linux, with a widget for the
-Omarchy top bar. Reads [Mechvibes](https://mechvibes.com/)-format soundpacks.
+Mechanical keyboard **and mouse click** sounds, as an [Omarchy](https://omarchy.org/) shell plugin.
+Reads [Mechvibes](https://mechvibes.com/)-format soundpacks. A Windows version (tray app) is in progress
+and has not been tested on Windows yet.
 
-- `mechsound daemon` reads `/dev/input` (no root, just the `input` group) and mixes
-  clips through PipeWire with low latency.
-- `mechsound` CLI edits `~/.config/mechsound/config.json`; the daemon picks changes up live.
-- Bar widget: left-click toggles, right-click next keyboard pack, middle-click next
-  mouse pack, scroll changes volume.
+The plugin has two parts:
+- a **service** that keeps a small Python daemon running while the shell runs (it reads `/dev/input`
+  through evdev and mixes clips with low latency);
+- a **bar widget**: left-click toggles, right-click next keyboard pack, middle-click next mouse
+  pack, scroll changes the volume.
 
-## Install
+## Install (Omarchy)
 
 ```bash
 omarchy pkg add python-evdev python-numpy python-sounddevice python-soundfile
-./install.sh
-omarchy bar move local.mechsound --section right
+sudo usermod -aG input $USER        # once; then log out and back in
+omarchy plugin add https://github.com/kaaldev73/mechsound.git --enable
 ```
 
-## Usage
+If something is missing the service shows a notification saying what to run.
+The plugin is a plain git checkout in `~/.config/omarchy/plugins/`, so `omarchy plugin update` upgrades it.
+
+### Soundpacks
+
+No soundpacks are bundled. Put Mechvibes-format packs in
+`~/.local/share/mechsound/soundpacks/{keyboard,mouse}/<pack>/` (a `config.json` plus one audio file).
+Also searched: `~/.local/share/mechvibes/soundpacks`, `/usr/share/mechvibes/soundpacks`, and a
+`soundpacks/` folder inside the plugin. Only single-file packs (`definition_method: "single"`) work.
+
+## Command line
 
 ```bash
-mechsound toggle | on | off
-mechsound list [--mouse]
-mechsound pack cherrymx-brown-abs      # or: next / prev
-mechsound pack wooden --mouse          # or: none, or any keyboard pack for
-                                       # mechanical clicks (left=Enter, right=Backspace, middle=Space)
-mechsound volume 70                    # or: +5 / -5   (add --mouse for clicks)
-mechsound status --json
+python3 ~/.config/omarchy/plugins/io.github.kaaldev73.mechsound/bin/mechsound <command>
+
+toggle | on | off
+list [--mouse]
+pack cherrymx-brown-abs            # or: next / prev
+pack wooden --mouse                # or: none, or any keyboard pack for mechanical mouse clicks
+                                   # (left=Enter, right=Backspace, middle=Space)
+volume 70                          # or: +5 / -5   (add --mouse for clicks)
+status --json
 ```
 
-Soundpacks are looked up in `~/.local/share/mechsound/soundpacks/{keyboard,mouse}/`,
-`~/.local/share/mechvibes/soundpacks/`, then `/usr/share/mechvibes/soundpacks/`.
-Only single-file packs (`definition_method: "single"`) are supported.
+Settings live in `~/.config/mechsound/config.json`; the daemon applies changes immediately.
+
+## Troubleshooting
+
+- No sound: `python3 .../bin/mechsound status` should say `running: True`. If not, run
+  `python3 .../bin/mechsound daemon` in a terminal to see the error.
+- Daemon exit code 3 means missing Python packages, 4 means no access to `/dev/input`.
 
 ## License
 
