@@ -153,12 +153,14 @@ def run_daemon(die_with_parent=False):
 
     recent = {}
 
-    def handle(kind, ev):
+    def handle(kind, path, ev):
         if ev.type != ecodes.EV_KEY or ev.value == 2:  # ignore auto-repeat
             return
+        core.debug_log(engine.cfg, f"{path} {kind} code={ev.code} name={code_name.get(ev.code)!r} value={ev.value}")
         # The same hotkey can be reported by several devices (WMI, HID, keyboard): play it once.
         now = time.monotonic()
         if now - recent.get((ev.code, ev.value), 0.0) < 0.02:
+            core.debug_log(engine.cfg, "  dropped: duplicate within 20 ms")
             return
         recent[(ev.code, ev.value)] = now
         name = code_name.get(ev.code)
@@ -184,7 +186,7 @@ def run_daemon(die_with_parent=False):
             kind, path = key.data
             try:
                 for ev in key.fileobj.read():
-                    handle(kind, ev)
+                    handle(kind, path, ev)
             except (OSError, BlockingIOError):
                 sel.unregister(key.fileobj)  # unplugged
                 key.fileobj.close()

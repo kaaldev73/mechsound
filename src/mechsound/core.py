@@ -149,6 +149,19 @@ class Mixer:
         self.np.clip(out, -1, 1, out=out)
 
 
+def debug_log(cfg, message):
+    """Append to debug.log when `mechsound debug on` is set (config key "debug")."""
+    if not cfg.get("debug"):
+        return
+    import time
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with open(DATA_DIR / "debug.log", "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} {message}\n")
+    except OSError:
+        pass
+
+
 class Engine:
     """Owns the audio stream, loaded packs and live config. Backends feed it events."""
 
@@ -193,9 +206,13 @@ class Engine:
         cfg = self.cfg
         pack = self.kb if kind == "keyboard" else self.mouse
         if not cfg["enabled"] or not pack or not name:
+            debug_log(cfg, f"  not played: enabled={cfg['enabled']} pack={bool(pack)} name={name!r}")
             return
         vol = cfg["volume"] if kind == "keyboard" else cfg["mouse_volume"]
-        self.mixer.play(pack.slice(name, release), max(0.0, min(vol, 100)) / 100)
+        clip = pack.slice(name, release)
+        debug_log(cfg, f"  played {name} {'up' if release else 'down'} clip={len(clip)} samples vol={vol} "
+                       f"voices={len(self.mixer.voices)}")
+        self.mixer.play(clip, max(0.0, min(vol, 100)) / 100)
 
     def close(self):
         self.mixer.stream.stop()
@@ -227,6 +244,8 @@ def main(argv=None):
     sub.add_parser("uninstall-service", help="remove the login autostart (Windows)")
     for c in ("toggle", "on", "off"):
         sub.add_parser(c)
+    dbg = sub.add_parser("debug", help="log every key event the daemon handles to debug.log")
+    dbg.add_argument("state", choices=("on", "off"))
     st = sub.add_parser("status")
     st.add_argument("--json", action="store_true")
     ls = sub.add_parser("list")
@@ -252,6 +271,9 @@ def main(argv=None):
         cfg["enabled"] = not cfg["enabled"]
     elif a.cmd in ("on", "off"):
         cfg["enabled"] = a.cmd == "on"
+    elif a.cmd == "debug":
+        cfg["debug"] = a.state == "on"
+        print(f"debug log: {DATA_DIR / 'debug.log'}")
     elif a.cmd == "list":
         for name in packs_for(kind):
             print(("* " if name == cfg[kind + "_pack"] else "  ") + name)
